@@ -23,6 +23,12 @@ public class ModCreativeTabs {
                         output.accept(ModItems.SCOUTER.get());
                         output.accept(ModItems.Z_SWORD.get());
                         output.accept(ModItems.POWER_POLE.get());
+                        output.accept(ModItems.TRUNKS_SWORD.get());
+                        output.accept(ModItems.WHIS_STAFF.get());
+                        output.accept(ModItems.TRAINING_CAPSULE.get());
+                        output.accept(ModItems.TREE_MIGHT_FRUIT.get());
+                        output.accept(ModItems.SACRED_WATER.get());
+                        output.accept(ModItems.POTARA_EARRING.get());
                         output.accept(ModItems.SPACESHIP_NAMEK.get());
                         output.accept(ModItems.TIME_CHAMBER_ORB.get());
                         output.accept(ModItems.WHIS_CUBE.get());
@@ -32,12 +38,20 @@ public class ModCreativeTabs {
                         output.accept(ModItems.WHIS_SPAWN_EGG.get());
                         output.accept(ModItems.GOHAN_SPAWN_EGG.get());
                         output.accept(ModItems.TRUNKS_SPAWN_EGG.get());
+                        output.accept(ModItems.KRILLIN_SPAWN_EGG.get());
+                        output.accept(ModItems.TIEN_SPAWN_EGG.get());
+                        output.accept(ModItems.ANDROID17_SPAWN_EGG.get());
+                        output.accept(ModItems.ANDROID18_SPAWN_EGG.get());
                         output.accept(ModItems.VEGETA_SPAWN_EGG.get());
                         output.accept(ModItems.FRIEZA_SPAWN_EGG.get());
+                        output.accept(ModItems.COOLER_SPAWN_EGG.get());
                         output.accept(ModItems.CELL_SPAWN_EGG.get());
                         output.accept(ModItems.MAJIN_BUU_SPAWN_EGG.get());
                         output.accept(ModItems.BROLY_SPAWN_EGG.get());
                         output.accept(ModItems.GOKU_BLACK_SPAWN_EGG.get());
+                        output.accept(ModItems.HIT_SPAWN_EGG.get());
+                        output.accept(ModItems.JIREN_SPAWN_EGG.get());
+                        output.accept(ModItems.MORO_SPAWN_EGG.get());
                         output.accept(ModItems.BEERUS_SPAWN_EGG.get());
                     })
                     .build());

@@ -54,6 +54,7 @@ public class StatusMenuScreen extends Screen {
 
         this.addRenderableWidget(Button.builder(Component.literal(FpsOptimizer.turboMode ? "§aFPS:ON" : "§7FPS:OFF"), b -> {
             FpsOptimizer.turboMode = !FpsOptimizer.turboMode;
+            if (FpsOptimizer.turboMode) FpsOptimizer.apply120FpsSettings();
             rebuild();
         }).bounds(centerX + 75, 10, 54, 20).build());
 

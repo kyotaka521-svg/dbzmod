@@ -252,6 +252,31 @@ public class ClientEvents {
                 }
             }
 
+            // 8. Halo & Asas Divinas 3D para formas de Deus/Anjo/Instinto/Ego
+            if (form.hasDivineHalo()) {
+                float haloY = 2.45f;
+                int segs = 12;
+                for (int i = 0; i < segs; i++) {
+                    double a1 = (i * Math.PI * 2 / segs) + time * 0.05;
+                    double a2 = ((i + 1) * Math.PI * 2 / segs) + time * 0.05;
+                    float r1 = 0.42f, r2 = 0.48f;
+                    vc.vertex(mat, (float) Math.cos(a1) * r1, haloY, (float) Math.sin(a1) * r1).color(r, g, b, 210).endVertex();
+                    vc.vertex(mat, (float) Math.cos(a2) * r1, haloY, (float) Math.sin(a2) * r1).color(r, g, b, 210).endVertex();
+                    vc.vertex(mat, (float) Math.cos(a2) * r2, haloY + 0.03f, (float) Math.sin(a2) * r2).color(255, 255, 255, 210).endVertex();
+                    vc.vertex(mat, (float) Math.cos(a1) * r2, haloY + 0.03f, (float) Math.sin(a1) * r2).color(255, 255, 255, 210).endVertex();
+                }
+                float wingSpan = 1.25f + 0.1f * (float) Math.sin(time * 0.25);
+                vc.vertex(mat, -0.1f, 1.35f, 0.22f).color(r, g, b, 170).endVertex();
+                vc.vertex(mat, -wingSpan, 1.95f, 0.45f).color(255, 255, 255, 90).endVertex();
+                vc.vertex(mat, -wingSpan * 0.75f, 0.95f, 0.35f).color(r, g, b, 120).endVertex();
+                vc.vertex(mat, -0.1f, 1.05f, 0.22f).color(r, g, b, 170).endVertex();
+
+                vc.vertex(mat, 0.1f, 1.35f, 0.22f).color(r, g, b, 170).endVertex();
+                vc.vertex(mat, 0.1f, 1.05f, 0.22f).color(r, g, b, 170).endVertex();
+                vc.vertex(mat, wingSpan * 0.75f, 0.95f, 0.35f).color(r, g, b, 120).endVertex();
+                vc.vertex(mat, wingSpan, 1.95f, 0.45f).color(255, 255, 255, 90).endVertex();
+            }
+
             poseStack.popPose();
         }
 

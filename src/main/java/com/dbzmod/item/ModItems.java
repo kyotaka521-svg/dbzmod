@@ -23,6 +23,18 @@ public class ModItems {
             () -> new SwordItem(Tiers.NETHERITE, 12, -2.0F, new Item.Properties()));
     public static final RegistryObject<Item> POWER_POLE = ITEMS.register("power_pole",
             () -> new SwordItem(Tiers.DIAMOND, 8, -1.6F, new Item.Properties()));
+    public static final RegistryObject<Item> TRUNKS_SWORD = ITEMS.register("trunks_sword",
+            () -> new SwordItem(Tiers.NETHERITE, 16, -1.8F, new Item.Properties()));
+    public static final RegistryObject<Item> WHIS_STAFF = ITEMS.register("whis_staff",
+            () -> new SwordItem(Tiers.NETHERITE, 20, -1.5F, new Item.Properties()));
+    public static final RegistryObject<Item> TRAINING_CAPSULE = ITEMS.register("training_capsule",
+            () -> new TpConsumableItem(new Item.Properties().stacksTo(16), 25, "Cápsula de Treino ativada!"));
+    public static final RegistryObject<Item> TREE_MIGHT_FRUIT = ITEMS.register("tree_might_fruit",
+            () -> new TpConsumableItem(new Item.Properties().stacksTo(16), 50, "Fruta da Árvore do Poder consumida!"));
+    public static final RegistryObject<Item> SACRED_WATER = ITEMS.register("sacred_water",
+            () -> new TpConsumableItem(new Item.Properties().stacksTo(16), 30, "Água Sagrada bebida!"));
+    public static final RegistryObject<Item> POTARA_EARRING = ITEMS.register("potara_earring",
+            () -> new TpConsumableItem(new Item.Properties().stacksTo(8), 40, "Energia Potara absorvida!"));
 
     public static final RegistryObject<Item> SPACESHIP_NAMEK = ITEMS.register("spaceship_namek",
             () -> new DimensionTeleporterItem(new Item.Properties().stacksTo(1), "namek", "Planeta Namekusei"));
@@ -43,11 +55,21 @@ public class ModItems {
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Gohan", false));
     public static final RegistryObject<Item> TRUNKS_SPAWN_EGG = ITEMS.register("trunks_spawn_egg",
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Trunks", false));
+    public static final RegistryObject<Item> KRILLIN_SPAWN_EGG = ITEMS.register("krillin_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Kuririn", false));
+    public static final RegistryObject<Item> TIEN_SPAWN_EGG = ITEMS.register("tien_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Tenshinhan", false));
+    public static final RegistryObject<Item> ANDROID17_SPAWN_EGG = ITEMS.register("android17_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Androide 17", false));
+    public static final RegistryObject<Item> ANDROID18_SPAWN_EGG = ITEMS.register("android18_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Androide 18", false));
 
     public static final RegistryObject<Item> VEGETA_SPAWN_EGG = ITEMS.register("vegeta_spawn_egg",
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Vegeta", true));
     public static final RegistryObject<Item> FRIEZA_SPAWN_EGG = ITEMS.register("frieza_spawn_egg",
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Freeza", true));
+    public static final RegistryObject<Item> COOLER_SPAWN_EGG = ITEMS.register("cooler_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Cooler", true));
     public static final RegistryObject<Item> CELL_SPAWN_EGG = ITEMS.register("cell_spawn_egg",
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Cell", true));
     public static final RegistryObject<Item> MAJIN_BUU_SPAWN_EGG = ITEMS.register("majin_buu_spawn_egg",
@@ -56,6 +78,12 @@ public class ModItems {
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Broly", true));
     public static final RegistryObject<Item> GOKU_BLACK_SPAWN_EGG = ITEMS.register("goku_black_spawn_egg",
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Goku Black", true));
+    public static final RegistryObject<Item> HIT_SPAWN_EGG = ITEMS.register("hit_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Hit", true));
+    public static final RegistryObject<Item> JIREN_SPAWN_EGG = ITEMS.register("jiren_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Jiren", true));
+    public static final RegistryObject<Item> MORO_SPAWN_EGG = ITEMS.register("moro_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Moro", true));
     public static final RegistryObject<Item> BEERUS_SPAWN_EGG = ITEMS.register("beerus_spawn_egg",
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Bills", true));
 

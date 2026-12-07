@@ -23,6 +23,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class HudOverlay {
@@ -33,6 +34,8 @@ public class HudOverlay {
     private static int lastUpdateTick = -100;
     private static int lastMapX = Integer.MIN_VALUE;
     private static int lastMapZ = Integer.MIN_VALUE;
+    private static int lastRadarTick = -100;
+    private static final List<int[]> radarDots = new ArrayList<>();
 
     private static void ensureTexture() {
         if (minimapTexture == null) {
@@ -131,31 +134,32 @@ public class HudOverlay {
         // Desenha todo o mapa em 1 única chamada de GPU!
         guiGraphics.blit(minimapLocation, mapX, mapY, mapSize, mapSize, 0, 0, GRID_SIZE, GRID_SIZE, GRID_SIZE, GRID_SIZE);
 
-        // Marcadores de NPCs e Esferas do Dragão no radar
-        AABB box = player.getBoundingBox().inflate(MAP_RADIUS);
-        List<DBZNpcEntity> npcs = level.getEntitiesOfClass(DBZNpcEntity.class, box);
-        for (DBZNpcEntity npc : npcs) {
-            int dx = (int) Math.round(npc.getX() - pPos.getX());
-            int dz = (int) Math.round(npc.getZ() - pPos.getZ());
-            if (Math.abs(dx) <= MAP_RADIUS && Math.abs(dz) <= MAP_RADIUS) {
-                int mx = mapX + (dx + MAP_RADIUS) * cellPx;
-                int my = mapY + (dz + MAP_RADIUS) * cellPx;
-                int dotCol = npc.isHostile() ? 0xFFFF3333 : 0xFF44FF55;
-                guiGraphics.fill(mx - 1, my - 1, mx + 2, my + 2, dotCol);
-            }
-        }
-
-        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, box);
-        for (ItemEntity item : items) {
-            if (item.getItem().is(ModItems.DRAGON_BALL.get())) {
-                int dx = (int) Math.round(item.getX() - pPos.getX());
-                int dz = (int) Math.round(item.getZ() - pPos.getZ());
+        // Atualiza marcadores de NPCs e Esferas do Dragão apenas a cada 10 ticks (zero lag!)
+        if (Math.abs(player.tickCount - lastRadarTick) >= 10) {
+            lastRadarTick = player.tickCount;
+            radarDots.clear();
+            AABB box = player.getBoundingBox().inflate(MAP_RADIUS);
+            for (DBZNpcEntity npc : level.getEntitiesOfClass(DBZNpcEntity.class, box)) {
+                int dx = (int) Math.round(npc.getX() - pPos.getX());
+                int dz = (int) Math.round(npc.getZ() - pPos.getZ());
                 if (Math.abs(dx) <= MAP_RADIUS && Math.abs(dz) <= MAP_RADIUS) {
-                    int mx = mapX + (dx + MAP_RADIUS) * cellPx;
-                    int my = mapY + (dz + MAP_RADIUS) * cellPx;
-                    guiGraphics.fill(mx - 1, my - 1, mx + 2, my + 2, 0xFFFFAA00);
+                    radarDots.add(new int[]{dx, dz, npc.isHostile() ? 0xFFFF3333 : 0xFF44FF55});
                 }
             }
+            for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, box)) {
+                if (item.getItem().is(ModItems.DRAGON_BALL.get())) {
+                    int dx = (int) Math.round(item.getX() - pPos.getX());
+                    int dz = (int) Math.round(item.getZ() - pPos.getZ());
+                    if (Math.abs(dx) <= MAP_RADIUS && Math.abs(dz) <= MAP_RADIUS) {
+                        radarDots.add(new int[]{dx, dz, 0xFFFFAA00});
+                    }
+                }
+            }
+        }
+        for (int[] dot : radarDots) {
+            int mx = mapX + (dot[0] + MAP_RADIUS) * cellPx;
+            int my = mapY + (dot[1] + MAP_RADIUS) * cellPx;
+            guiGraphics.fill(mx - 1, my - 1, mx + 2, my + 2, dot[2]);
         }
 
         // Jogador no centro
