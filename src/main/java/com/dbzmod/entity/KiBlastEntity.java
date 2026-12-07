@@ -1,13 +1,11 @@
 package com.dbzmod.entity;
 
-import com.dbzmod.capability.KiPower;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
@@ -17,63 +15,61 @@ import net.minecraft.world.phys.HitResult;
 import org.joml.Vector3f;
 
 public class KiBlastEntity extends ThrowableProjectile {
-    private static final EntityDataAccessor<Integer> POWER_ORDINAL =
-            SynchedEntityData.defineId(KiBlastEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(KiBlastEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> BLAST_SIZE = SynchedEntityData.defineId(KiBlastEntity.class, EntityDataSerializers.FLOAT);
 
-    private float damage = 10f;
+    private float damage = 10.0f;
+    private int life = 0;
 
     public KiBlastEntity(EntityType<? extends ThrowableProjectile> type, Level level) {
         super(type, level);
-        this.setNoGravity(true);
     }
 
-    public KiBlastEntity(Level level, LivingEntity shooter, KiPower power, float calculatedDamage) {
-        super(ModEntities.KI_BLAST.get(), shooter, level);
+    public KiBlastEntity(EntityType<? extends ThrowableProjectile> type, LivingEntity shooter, Level level, float damage, int color, float size) {
+        super(type, shooter, level);
+        this.damage = damage;
+        this.entityData.set(COLOR, color);
+        this.entityData.set(BLAST_SIZE, size);
         this.setNoGravity(true);
-        this.damage = calculatedDamage;
-        this.entityData.set(POWER_ORDINAL, power.ordinal());
     }
 
     @Override
     protected void defineSynchedData() {
-        this.entityData.define(POWER_ORDINAL, 0);
+        this.entityData.define(COLOR, 0x55CCFF);
+        this.entityData.define(BLAST_SIZE, 1.0f);
     }
 
-    public KiPower getPower() {
-        int idx = this.entityData.get(POWER_ORDINAL);
-        KiPower[] values = KiPower.values();
-        return (idx >= 0 && idx < values.length) ? values[idx] : KiPower.KI_BLAST;
+    public int getBlastColor() {
+        return this.entityData.get(COLOR);
+    }
+
+    public float getBlastSize() {
+        return this.entityData.get(BLAST_SIZE);
     }
 
     @Override
     public void tick() {
         super.tick();
-        KiPower power = getPower();
-        if (this.level().isClientSide) {
-            Vector3f color = new Vector3f(power.getR(), power.getG(), power.getB());
-            float scale = power == KiPower.SPIRIT_BOMB ? 3.5f : (power == KiPower.KI_BLAST ? 1.2f : 2.2f);
-            for (int i = 0; i < 6; i++) {
-                double ox = (this.random.nextDouble() - 0.5) * 0.4;
-                double oy = (this.random.nextDouble() - 0.5) * 0.4;
-                double oz = (this.random.nextDouble() - 0.5) * 0.4;
-                this.level().addParticle(new DustParticleOptions(color, scale),
-                        this.getX() + ox, this.getY() + oy, this.getZ() + oz, 0, 0, 0);
-            }
-            if (power != KiPower.KI_BLAST) {
-                this.level().addParticle(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY(), this.getZ(), 0, 0, 0);
-            }
-        }
-        if (!this.level().isClientSide && this.tickCount > 100) {
+        life++;
+        if (life > 100 && !this.level().isClientSide) {
             this.discard();
+            return;
+        }
+        int c = getBlastColor();
+        float r = ((c >> 16) & 0xFF) / 255.0f;
+        float g = ((c >> 8) & 0xFF) / 255.0f;
+        float b = (c & 0xFF) / 255.0f;
+        if (this.level().isClientSide) {
+            this.level().addParticle(new DustParticleOptions(new Vector3f(r, g, b), getBlastSize()),
+                    this.getX(), this.getY(), this.getZ(), 0, 0, 0);
         }
     }
 
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
-        if (!this.level().isClientSide) {
-            result.getEntity().hurt(this.damageSources().indirectMagic(this, this.getOwner()), this.damage);
-            explodeAndDiscard();
+        if (!this.level().isClientSide && result.getEntity() != this.getOwner()) {
+            result.getEntity().hurt(this.damageSources().magic(), this.damage);
         }
     }
 
@@ -81,21 +77,32 @@ public class KiBlastEntity extends ThrowableProjectile {
     protected void onHit(HitResult result) {
         super.onHit(result);
         if (!this.level().isClientSide) {
-            explodeAndDiscard();
+            float radius = Math.min(4.0f, getBlastSize() * 1.4f);
+            this.level().explode(this.getOwner(), this.getX(), this.getY(), this.getZ(), radius, Level.ExplosionInteraction.NONE);
+            if (this.level() instanceof ServerLevel sl) {
+                int c = getBlastColor();
+                float r = ((c >> 16) & 0xFF) / 255.0f;
+                float g = ((c >> 8) & 0xFF) / 255.0f;
+                float b = (c & 0xFF) / 255.0f;
+                sl.sendParticles(new DustParticleOptions(new Vector3f(r, g, b), 2.0f), this.getX(), this.getY(), this.getZ(), 25, 0.6, 0.6, 0.6, 0.1);
+            }
+            this.discard();
         }
     }
 
-    private void explodeAndDiscard() {
-        KiPower power = getPower();
-        if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY(), this.getZ(), 1, 0, 0, 0, 0);
-            Vector3f color = new Vector3f(power.getR(), power.getG(), power.getB());
-            serverLevel.sendParticles(new DustParticleOptions(color, 2.5f),
-                    this.getX(), this.getY(), this.getZ(), 35, 1.2, 1.2, 1.2, 0.1);
-        }
-        this.level().explode(this, this.getX(), this.getY(), this.getZ(),
-                power.getExplosionRadius(), Level.ExplosionInteraction.NONE);
-        this.playSound(SoundEvents.GENERIC_EXPLODE, 1.2f, 1.0f);
-        this.discard();
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat("damage", damage);
+        tag.putInt("color", getBlastColor());
+        tag.putFloat("size", getBlastSize());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("damage")) damage = tag.getFloat("damage");
+        if (tag.contains("color")) entityData.set(COLOR, tag.getInt("color"));
+        if (tag.contains("size")) entityData.set(BLAST_SIZE, tag.getFloat("size"));
     }
 }

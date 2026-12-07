@@ -1,48 +1,35 @@
 package com.dbzmod.capability;
 
-import java.util.List;
-
 public enum Race {
-    NONE("Não Escolhida", 0, 0, 0, 0, 0, List.of(Transformation.BASE)),
-    SAIYAN("Saiyajin", 4, 2, 2, 2, 0, List.of(
-            Transformation.BASE, Transformation.OOZARU, Transformation.SSJ1, Transformation.SSJ2,
-            Transformation.SSJ3, Transformation.SSJ4, Transformation.SSJ_GOD,
-            Transformation.SSJ_BLUE, Transformation.LSSJ, Transformation.SSJ_ROSE,
-            Transformation.ULTRA_EGO, Transformation.ULTRA_INSTINCT
-    )),
-    HUMAN("Humano", 2, 3, 2, 3, 2, List.of(
-            Transformation.BASE, Transformation.KAIOKEN, Transformation.KAIOKEN_X20,
-            Transformation.MYSTIC, Transformation.BEAST, Transformation.ULTRA_INSTINCT
-    )),
-    NAMEKIAN("Namekuseijin", 2, 2, 5, 3, 2, List.of(
-            Transformation.BASE, Transformation.GIANT_NAMEK, Transformation.ORANGE_NAMEK, Transformation.BEAST
-    )),
-    ARCOSIAN("Demônio do Gelo", 3, 4, 1, 4, 1, List.of(
-            Transformation.BASE, Transformation.FINAL_FORM, Transformation.GOLDEN, Transformation.BLACK_FRIEZA
-    )),
-    MAJIN("Majin", 3, 1, 5, 3, 2, List.of(
-            Transformation.BASE, Transformation.SUPER_MAJIN, Transformation.PURE_MAJIN, Transformation.ULTRA_EGO
-    ));
+    SAIYAN("Saiyajin", 0xFFD700, 9, 7, 7, 7, 5),
+    HUMAN("Humano", 0x55FFFF, 7, 8, 7, 8, 7),
+    NAMEKIAN("Namekuseijin", 0x44FF55, 7, 7, 9, 8, 6),
+    FROST_DEMON("Demônio do Gelo", 0xBB66FF, 8, 8, 8, 8, 5),
+    MAJIN("Majin", 0xFF77BB, 8, 6, 10, 7, 6);
 
     private final String displayName;
-    private final int bonusStr, bonusDex, bonusCon, bonusSpi, bonusMnd;
-    private final List<Transformation> transformations;
+    private final int color;
+    private final int baseStr;
+    private final int baseDex;
+    private final int baseCon;
+    private final int baseSpi;
+    private final int baseMnd;
 
-    Race(String displayName, int bonusStr, int bonusDex, int bonusCon, int bonusSpi, int bonusMnd, List<Transformation> transformations) {
+    Race(String displayName, int color, int baseStr, int baseDex, int baseCon, int baseSpi, int baseMnd) {
         this.displayName = displayName;
-        this.bonusStr = bonusStr;
-        this.bonusDex = bonusDex;
-        this.bonusCon = bonusCon;
-        this.bonusSpi = bonusSpi;
-        this.bonusMnd = bonusMnd;
-        this.transformations = transformations;
+        this.color = color;
+        this.baseStr = baseStr;
+        this.baseDex = baseDex;
+        this.baseCon = baseCon;
+        this.baseSpi = baseSpi;
+        this.baseMnd = baseMnd;
     }
 
     public String getDisplayName() { return displayName; }
-    public int getBonusStr() { return bonusStr; }
-    public int getBonusDex() { return bonusDex; }
-    public int getBonusCon() { return bonusCon; }
-    public int getBonusSpi() { return bonusSpi; }
-    public int getBonusMnd() { return bonusMnd; }
-    public List<Transformation> getTransformations() { return transformations; }
+    public int getColor() { return color; }
+    public int getBaseStr() { return baseStr; }
+    public int getBaseDex() { return baseDex; }
+    public int getBaseCon() { return baseCon; }
+    public int getBaseSpi() { return baseSpi; }
+    public int getBaseMnd() { return baseMnd; }
 }

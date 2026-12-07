@@ -1,47 +1,170 @@
 package com.dbzmod.client.gui;
 
-import com.dbzmod.DBZMod;
 import com.dbzmod.capability.PlayerStats;
+import com.dbzmod.capability.Transformation;
 import com.dbzmod.client.ClientStatsData;
+import com.dbzmod.entity.DBZNpcEntity;
+import com.dbzmod.item.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = DBZMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+import java.util.List;
+
 public class HudOverlay {
-    public static final IGuiOverlay HUD_KI_BAR = (gui, guiGraphics, partialTick, screenWidth, screenHeight) -> {
+    private static final int MAP_RADIUS = 22;
+    private static final int GRID_SIZE = MAP_RADIUS * 2 + 1; // 45
+    private static final int[][] mapCache = new int[GRID_SIZE][GRID_SIZE];
+    private static int lastUpdateTick = -100;
+
+    public static final IGuiOverlay HUD_OVERLAY = (gui, guiGraphics, partialTick, screenWidth, screenHeight) -> {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui) return;
+        if (mc.player == null || mc.level == null || mc.options.hideGui) return;
 
-        PlayerStats stats = ClientStatsData.get();
-        int x = 12;
-        int y = 12;
-        int barWidth = 140;
-        int barHeight = 12;
+        Player player = mc.player;
+        PlayerStats stats = ClientStatsData.getStats();
+        Transformation form = stats.getTransformation();
 
-        // Fundo da barra de Ki
-        guiGraphics.fill(x - 1, y - 1, x + barWidth + 1, y + barHeight + 1, 0xAA000000);
+        // 1. Efeito visual na tela (1ª pessoa e 3ª pessoa) ao carregar Ki ou transformar
+        if (stats.isChargingKi() || stats.getTransformAnimTicks() > 0) {
+            int color = form.getAuraColor();
+            float pulse = (float) (0.5 + 0.5 * Math.sin((player.tickCount + partialTick) * 0.45));
+            int alpha = stats.getTransformAnimTicks() > 0 ? (int) (75 * pulse) : (int) (45 * pulse);
+            int argb = (alpha << 24) | (color & 0xFFFFFF);
+            int border = 6;
+            guiGraphics.fill(0, 0, screenWidth, border, argb);
+            guiGraphics.fill(0, screenHeight - border, screenWidth, screenHeight, argb);
+            guiGraphics.fill(0, 0, border, screenHeight, argb);
+            guiGraphics.fill(screenWidth - border, 0, screenWidth, screenHeight, argb);
+        }
 
-        float ratio = Math.min(1.0f, stats.getCurrentKi() / Math.max(1f, stats.getMaxKi()));
-        int filled = (int) (barWidth * ratio);
-        int barColor = stats.isChargingKi() ? 0xFFFFD700 : 0xFF00CCFF;
-        guiGraphics.fill(x, y, x + filled, y + barHeight, barColor);
+        // 2. Painel de Status (canto superior esquerdo)
+        int x = 10;
+        int y = 10;
+        int barW = 135;
+        int barH = 11;
 
-        String kiText = String.format("KI: %.0f / %.0f", stats.getCurrentKi(), stats.getMaxKi());
-        guiGraphics.drawString(mc.font, kiText, x + 4, y + 2, 0xFFFFFF, true);
+        float maxKi = Math.max(1.0f, stats.getMaxKi());
+        float pct = Math.min(1.0f, stats.getCurrentKi() / maxKi);
 
-        guiGraphics.drawString(mc.font, "Raça: " + stats.getRace().getDisplayName(), x, y + 18, 0xFFCCCCCC, true);
-        guiGraphics.drawString(mc.font, "Forma: " + stats.getTransformation().getDisplayName(), x, y + 29, 0xFFFFD700, true);
-        guiGraphics.drawString(mc.font, "Poder: " + stats.getSelectedPower().getDisplayName() + " (R)", x, y + 40, 0xFF66EEFF, true);
-        guiGraphics.drawString(mc.font, "TP: " + stats.getTp() + " (Menu: V)", x, y + 51, 0xFF88FF88, true);
+        guiGraphics.fill(x - 2, y - 2, x + barW + 2, y + barH + 2, 0xAA000000);
+        int barColor = 0xFF000000 | (form == Transformation.BASE ? 0x22BBFF : form.getAuraColor());
+        guiGraphics.fill(x, y, x + (int) (barW * pct), y + barH, barColor);
+        guiGraphics.drawString(mc.font, "KI: " + (int) stats.getCurrentKi() + " / " + (int) maxKi, x + 4, y + 2, 0xFFFFFF);
+
+        guiGraphics.drawString(mc.font, "Raça: " + stats.getRace().getDisplayName(), x, y + 16, 0xEEEEEE);
+        guiGraphics.drawString(mc.font, "Forma: " + form.getDisplayName() + " (x" + form.getMultiplier() + ")", x, y + 27, 0xFF000000 | form.getAuraColor());
+        guiGraphics.drawString(mc.font, "Poder: " + stats.getSelectedPower().getDisplayName() + " [R/X]", x, y + 38, 0x55FFFF);
+        guiGraphics.drawString(mc.font, "TP: " + stats.getTp() + " | PL: " + stats.getPowerLevel() + " [V]", x, y + 49, 0xFFD700);
+
+        // 3. Minimapa no canto superior direito
+        renderMinimap(guiGraphics, mc, player, screenWidth);
     };
 
-    @SubscribeEvent
-    public static void registerGuiOverlays(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("ki_hud", HUD_KI_BAR);
+    private static void renderMinimap(GuiGraphics guiGraphics, Minecraft mc, Player player, int screenWidth) {
+        Level level = mc.level;
+        if (level == null) return;
+
+        int cellPx = 2;
+        int mapSize = GRID_SIZE * cellPx; // 90x90
+        int mapX = screenWidth - mapSize - 10;
+        int mapY = 10;
+
+        BlockPos pPos = player.blockPosition();
+        if (Math.abs(player.tickCount - lastUpdateTick) >= 5) {
+            lastUpdateTick = player.tickCount;
+            for (int dz = -MAP_RADIUS; dz <= MAP_RADIUS; dz++) {
+                for (int dx = -MAP_RADIUS; dx <= MAP_RADIUS; dx++) {
+                    int wx = pPos.getX() + dx;
+                    int wz = pPos.getZ() + dz;
+                    int topY = level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz) - 1;
+                    BlockPos samplePos = new BlockPos(wx, topY, wz);
+                    BlockState state = level.getBlockState(samplePos);
+                    int col = state.getMapColor(level, samplePos).col;
+                    if (col == 0) col = 0x1E2630;
+                    // Sombreamento leve por altura
+                    int dy = topY - pPos.getY();
+                    col = shadeColor(col, dy);
+                    mapCache[dz + MAP_RADIUS][dx + MAP_RADIUS] = 0xFF000000 | col;
+                }
+            }
+        }
+
+        // Borda estilizada DBZ
+        guiGraphics.fill(mapX - 3, mapY - 3, mapX + mapSize + 3, mapY + mapSize + 3, 0xCC111118);
+        guiGraphics.fill(mapX - 2, mapY - 2, mapX + mapSize + 2, mapY + mapSize + 2, 0xCCFFAA00);
+        guiGraphics.fill(mapX - 1, mapY - 1, mapX + mapSize + 1, mapY + mapSize + 1, 0xFF101018);
+
+        for (int gz = 0; gz < GRID_SIZE; gz++) {
+            for (int gx = 0; gx < GRID_SIZE; gx++) {
+                int px = mapX + gx * cellPx;
+                int py = mapY + gz * cellPx;
+                guiGraphics.fill(px, py, px + cellPx, py + cellPx, mapCache[gz][gx]);
+            }
+        }
+
+        // Marcadores de NPCs e Esferas do Dragão no radar
+        AABB box = player.getBoundingBox().inflate(MAP_RADIUS);
+        List<DBZNpcEntity> npcs = level.getEntitiesOfClass(DBZNpcEntity.class, box);
+        for (DBZNpcEntity npc : npcs) {
+            int dx = (int) Math.round(npc.getX() - pPos.getX());
+            int dz = (int) Math.round(npc.getZ() - pPos.getZ());
+            if (Math.abs(dx) <= MAP_RADIUS && Math.abs(dz) <= MAP_RADIUS) {
+                int mx = mapX + (dx + MAP_RADIUS) * cellPx;
+                int my = mapY + (dz + MAP_RADIUS) * cellPx;
+                int dotCol = npc.isHostile() ? 0xFFFF3333 : 0xFF44FF55;
+                guiGraphics.fill(mx - 1, my - 1, mx + 2, my + 2, dotCol);
+            }
+        }
+
+        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, box);
+        for (ItemEntity item : items) {
+            if (item.getItem().is(ModItems.DRAGON_BALL.get())) {
+                int dx = (int) Math.round(item.getX() - pPos.getX());
+                int dz = (int) Math.round(item.getZ() - pPos.getZ());
+                if (Math.abs(dx) <= MAP_RADIUS && Math.abs(dz) <= MAP_RADIUS) {
+                    int mx = mapX + (dx + MAP_RADIUS) * cellPx;
+                    int my = mapY + (dz + MAP_RADIUS) * cellPx;
+                    guiGraphics.fill(mx - 1, my - 1, mx + 2, my + 2, 0xFFFFAA00);
+                }
+            }
+        }
+
+        // Jogador no centro
+        int cx = mapX + MAP_RADIUS * cellPx;
+        int cy = mapY + MAP_RADIUS * cellPx;
+        guiGraphics.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFFFFFFFF);
+        guiGraphics.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFFF2222);
+
+        // Coordenadas e Bioma abaixo do minimapa
+        String coords = pPos.getX() + ", " + pPos.getY() + ", " + pPos.getZ();
+        int coordW = mc.font.width(coords);
+        guiGraphics.drawString(mc.font, coords, mapX + (mapSize - coordW) / 2, mapY + mapSize + 6, 0xFFFFFF);
+
+        Holder<Biome> biomeHolder = level.getBiome(pPos);
+        String biomeName = biomeHolder.unwrapKey().map(ResourceKey::location).map(loc -> loc.getPath().replace("_", " ")).orElse("desconhecido");
+        int bW = mc.font.width(biomeName);
+        guiGraphics.drawString(mc.font, biomeName, mapX + (mapSize - bW) / 2, mapY + mapSize + 16, 0xFFDD55);
+    }
+
+    private static int shadeColor(int rgb, int dy) {
+        int r = (rgb >> 16) & 0xFF;
+        int g = (rgb >> 8) & 0xFF;
+        int b = rgb & 0xFF;
+        float factor = 1.0f + Math.max(-0.35f, Math.min(0.35f, dy * 0.025f));
+        r = Math.max(0, Math.min(255, (int) (r * factor)));
+        g = Math.max(0, Math.min(255, (int) (g * factor)));
+        b = Math.max(0, Math.min(255, (int) (b * factor)));
+        return (r << 16) | (g << 8) | b;
     }
 }

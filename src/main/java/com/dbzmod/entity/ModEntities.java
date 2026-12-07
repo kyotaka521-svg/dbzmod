@@ -14,36 +14,11 @@ public class ModEntities {
 
     public static final RegistryObject<EntityType<KiBlastEntity>> KI_BLAST =
             ENTITY_TYPES.register("ki_blast", () -> EntityType.Builder.<KiBlastEntity>of(KiBlastEntity::new, MobCategory.MISC)
-                    .sized(0.6f, 0.6f).clientTrackingRange(64).updateInterval(2).build("ki_blast"));
+                    .sized(0.6F, 0.6F).clientTrackingRange(64).updateInterval(1).build("ki_blast"));
 
-    public static final RegistryObject<EntityType<DBZNpcEntity>> GOKU_NPC =
-            registerNpc("goku_npc", DBZNpcEntity.NpcRole.GOKU_TRAINER);
-
-    public static final RegistryObject<EntityType<DBZNpcEntity>> ROSHI_NPC =
-            registerNpc("roshi_npc", DBZNpcEntity.NpcRole.ROSHI_TRAINER);
-
-    public static final RegistryObject<EntityType<DBZNpcEntity>> PICCOLO_NPC =
-            registerNpc("piccolo_npc", DBZNpcEntity.NpcRole.PICCOLO_TRAINER);
-
-    public static final RegistryObject<EntityType<DBZNpcEntity>> VEGETA_BOSS =
-            registerNpc("vegeta_boss", DBZNpcEntity.NpcRole.VEGETA_BOSS);
-
-    public static final RegistryObject<EntityType<DBZNpcEntity>> FRIEZA_BOSS =
-            registerNpc("frieza_boss", DBZNpcEntity.NpcRole.FRIEZA_BOSS);
-
-    public static final RegistryObject<EntityType<DBZNpcEntity>> BROLY_BOSS =
-            registerNpc("broly_boss", DBZNpcEntity.NpcRole.BROLY_BOSS);
-
-    public static final RegistryObject<EntityType<DBZNpcEntity>> BEERUS_BOSS =
-            registerNpc("beerus_boss", DBZNpcEntity.NpcRole.BEERUS_BOSS);
-
-    private static RegistryObject<EntityType<DBZNpcEntity>> registerNpc(String id, DBZNpcEntity.NpcRole role) {
-        return ENTITY_TYPES.register(id, () -> EntityType.Builder.<DBZNpcEntity>of(
-                        (type, level) -> new DBZNpcEntity(type, level, role), MobCategory.CREATURE)
-                .sized(0.6f, 1.95f)
-                .clientTrackingRange(48)
-                .build(id));
-    }
+    public static final RegistryObject<EntityType<DBZNpcEntity>> DBZ_NPC =
+            ENTITY_TYPES.register("dbz_npc", () -> EntityType.Builder.<DBZNpcEntity>of(DBZNpcEntity::new, MobCategory.CREATURE)
+                    .sized(0.6F, 1.95F).clientTrackingRange(48).build("dbz_npc"));
 
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);

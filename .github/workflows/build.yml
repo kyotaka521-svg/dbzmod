@@ -1,17 +1,27 @@
 name: Build DBZ Mod JAR
-on: [push, workflow_dispatch]
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Build with Gradle
-        run: curl -sL https://services.gradle.org/distributions/gradle-8.8-bin.zip -o g8.zip && unzip -q g8.zip && ./gradle-8.8/bin/gradle build
-      - uses: actions/upload-artifact@v4
+      - name: Build with Gradle 8.8
+        run: |
+          curl -sL https://services.gradle.org/distributions/gradle-8.8-bin.zip -o g8.zip
+          unzip -q g8.zip
+          ./gradle-8.8/bin/gradle build
+      - name: Upload Mod JAR
+        uses: actions/upload-artifact@v4
         with:
           name: dbzmod-jar
-          path: build/libs/*.jar
+          path: build/libs/dbzmod-*.jar

@@ -1,0 +1,20 @@
+{
+  "type": "dbzmod:time_chamber_type",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "dbzmod:hyperbolic_time_chamber",
+      "layers": [
+        {
+          "block": "minecraft:bedrock",
+          "height": 1
+        },
+        {
+          "block": "minecraft:quartz_block",
+          "height": 4
+        }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

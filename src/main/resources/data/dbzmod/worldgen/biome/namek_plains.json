@@ -1,0 +1,26 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.9,
+  "downfall": 0.2,
+  "effects": {
+    "sky_color": 5235637,
+    "fog_color": 8057550,
+    "water_color": 2284919,
+    "water_fog_color": 1148996,
+    "grass_color": 2267596,
+    "foliage_color": 2001125
+  },
+  "spawners": {
+    "monster": [],
+    "creature": [],
+    "ambient": [],
+    "axolotls": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

@@ -1,7 +1,7 @@
 package com.dbzmod.network.packet;
 
 import com.dbzmod.capability.PlayerStatsProvider;
-import com.dbzmod.event.ModEvents;
+import com.dbzmod.network.ModMessages;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -27,13 +27,17 @@ public class ChargeKiC2SPacket {
         NetworkEvent.Context context = supplier.get();
         context.enqueueWork(() -> {
             ServerPlayer player = context.getSender();
-            if (player != null) {
-                player.getCapability(PlayerStatsProvider.PLAYER_STATS).ifPresent(stats -> {
-                    stats.setChargingKi(charging);
-                    ModEvents.syncToClient(player, stats);
-                });
-            }
+            if (player == null) return;
+            player.getCapability(PlayerStatsProvider.PLAYER_STATS).ifPresent(stats -> {
+                stats.setChargingKi(charging);
+                if (charging) {
+                    float gain = 6.0f + (stats.getSpirit() * 0.8f);
+                    stats.setCurrentKi(stats.getCurrentKi() + gain);
+                }
+                ModMessages.sendToPlayer(new SyncStatsS2CPacket(stats), player);
+            });
         });
+        context.setPacketHandled(true);
         return true;
     }
 }

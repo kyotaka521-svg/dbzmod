@@ -1,43 +1,40 @@
 package com.dbzmod.capability;
 
 public enum KiPower {
-    KI_BLAST("Rajada de Ki", 20, 6.0f, 1.6f, 0.9f, 0.9f, 0.2f, 0.8f),
-    KAMEHAMEHA("Kamehameha", 60, 16.0f, 2.2f, 0.2f, 0.75f, 1.0f, 2.2f),
-    GALICK_GUN("Galick Ho", 65, 17.5f, 2.1f, 0.75f, 0.2f, 1.0f, 2.2f),
-    KIENZAN("Kienzan (Disco Destruidor)", 50, 22.0f, 2.5f, 1.0f, 0.9f, 0.1f, 1.2f),
-    MAKANKOSAPPO("Makankosappo", 75, 26.0f, 3.0f, 0.7f, 0.15f, 1.0f, 1.8f),
-    BIG_BANG("Big Bang Attack", 90, 28.0f, 1.8f, 0.1f, 0.65f, 1.0f, 3.5f),
-    FINAL_FLASH("Final Flash", 100, 30.0f, 2.4f, 1.0f, 0.9f, 0.1f, 3.2f),
-    DRAGON_FIST("Punho do Dragão", 110, 34.0f, 2.6f, 1.0f, 0.75f, 0.05f, 3.8f),
-    SPIRIT_BOMB("Genki Dama", 150, 44.0f, 1.1f, 0.4f, 0.95f, 1.0f, 5.5f),
-    HAKAI("Hakai (Destruição)", 180, 58.0f, 1.5f, 0.55f, 0.05f, 0.85f, 4.5f),
-    INSTANT_TRANSMISSION("Teletransporte", 35, 0.0f, 0.0f, 0.2f, 1.0f, 0.9f, 0.0f);
+    KI_BLAST("Rajada de Ki", 20, 6.0f, 0x55CCFF, 0.8f),
+    KAMEHAMEHA("Kamehameha", 60, 16.0f, 0x22AAFF, 1.4f),
+    GALICK_GUN("Galick Ho", 65, 17.0f, 0xBB44FF, 1.4f),
+    KIENZAN("Kienzan", 75, 20.0f, 0xFFEE22, 1.2f),
+    MAKANKOSAPPO("Makankosappo", 90, 24.0f, 0xCC66FF, 1.6f),
+    BIG_BANG("Big Bang Attack", 110, 28.0f, 0x44DDFF, 1.8f),
+    FINAL_FLASH("Resplendor Final", 140, 35.0f, 0xFFDD00, 2.0f),
+    SPIRIT_BOMB("Genki Dama", 180, 48.0f, 0x88EEFF, 2.8f),
+    DRAGON_FIST("Punho do Dragão", 160, 42.0f, 0xFFAA00, 2.2f),
+    HAKAI("Hakai", 220, 60.0f, 0x9911FF, 2.5f),
+    INSTANT_TRANSMISSION("Teletransporte", 35, 0.0f, 0xFFFFFF, 0.5f);
 
     private final String displayName;
-    private final float kiCost;
+    private final int kiCost;
     private final float baseDamage;
-    private final float speed;
-    private final float r, g, b;
-    private final float explosionRadius;
+    private final int color;
+    private final float size;
 
-    KiPower(String displayName, float kiCost, float baseDamage, float speed,
-            float r, float g, float b, float explosionRadius) {
+    KiPower(String displayName, int kiCost, float baseDamage, int color, float size) {
         this.displayName = displayName;
         this.kiCost = kiCost;
         this.baseDamage = baseDamage;
-        this.speed = speed;
-        this.r = r;
-        this.g = g;
-        this.b = b;
-        this.explosionRadius = explosionRadius;
+        this.color = color;
+        this.size = size;
     }
 
     public String getDisplayName() { return displayName; }
-    public float getKiCost() { return kiCost; }
+    public int getKiCost() { return kiCost; }
     public float getBaseDamage() { return baseDamage; }
-    public float getSpeed() { return speed; }
-    public float getR() { return r; }
-    public float getG() { return g; }
-    public float getB() { return b; }
-    public float getExplosionRadius() { return explosionRadius; }
+    public int getColor() { return color; }
+    public float getSize() { return size; }
+
+    public KiPower next() {
+        KiPower[] vals = values();
+        return vals[(this.ordinal() + 1) % vals.length];
+    }
 }
