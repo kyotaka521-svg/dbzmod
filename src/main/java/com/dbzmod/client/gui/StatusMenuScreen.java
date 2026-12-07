@@ -8,6 +8,7 @@ import com.dbzmod.client.ClientStatsData;
 import com.dbzmod.client.FpsOptimizer;
 import com.dbzmod.network.ModMessages;
 import com.dbzmod.network.packet.ClaimQuestC2SPacket;
+import com.dbzmod.network.packet.SelectAppearanceC2SPacket;
 import com.dbzmod.network.packet.SelectRaceC2SPacket;
 import com.dbzmod.network.packet.TransformC2SPacket;
 import com.dbzmod.network.packet.UpgradeStatC2SPacket;
@@ -17,7 +18,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public class StatusMenuScreen extends Screen {
-    private int currentTab = 0; // 0 = Status, 1 = Missões, 2 = Forms
+    private int currentTab = 0; // 0 = Status, 1 = Missões, 2 = Forms, 3 = Visual
     private int page = 0;
 
     public StatusMenuScreen() {
@@ -35,26 +36,29 @@ public class StatusMenuScreen extends Screen {
         int centerX = this.width / 2;
         int startY = 40;
 
-        // Barra superior de abas
         this.addRenderableWidget(Button.builder(Component.literal(currentTab == 0 ? "§e[Status]" : "Status"), b -> {
             currentTab = 0; page = 0; rebuild();
-        }).bounds(centerX - 180, 10, 78, 20).build());
+        }).bounds(centerX - 185, 10, 62, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal(currentTab == 1 ? "§e[Missões]" : "Missões"), b -> {
             currentTab = 1; page = 0; rebuild();
-        }).bounds(centerX - 96, 10, 82, 20).build());
+        }).bounds(centerX - 120, 10, 66, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal(currentTab == 2 ? "§e[Forms]" : "Forms"), b -> {
             currentTab = 2; page = 0; rebuild();
-        }).bounds(centerX - 8, 10, 78, 20).build());
+        }).bounds(centerX - 51, 10, 60, 20).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal(currentTab == 3 ? "§e[Visual]" : "Visual"), b -> {
+            currentTab = 3; page = 0; rebuild();
+        }).bounds(centerX + 12, 10, 60, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal(FpsOptimizer.turboMode ? "§aFPS:ON" : "§7FPS:OFF"), b -> {
             FpsOptimizer.turboMode = !FpsOptimizer.turboMode;
             rebuild();
-        }).bounds(centerX + 74, 10, 52, 20).build());
+        }).bounds(centerX + 75, 10, 54, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("§cFechar"), b -> this.onClose())
-                .bounds(centerX + 130, 10, 50, 20).build());
+                .bounds(centerX + 132, 10, 52, 20).build());
 
         PlayerStats stats = ClientStatsData.getStats();
 
@@ -92,13 +96,12 @@ public class StatusMenuScreen extends Screen {
                 boolean ready = stats.isQuestReady(q);
                 String btnLabel = claimed ? "§7Concluída" : (ready ? "§aResgatar +" + q.getRewardTp() + " TP" : "§8Em andamento");
 
-                Button claimBtn = Button.builder(Component.literal(btnLabel), b -> {
-                    ModMessages.sendToServer(new ClaimQuestC2SPacket(qOrd));
-                }).bounds(centerX + 60, rowY + 4, 115, 20).build();
+                Button claimBtn = Button.builder(Component.literal(btnLabel), b ->
+                        ModMessages.sendToServer(new ClaimQuestC2SPacket(qOrd)))
+                        .bounds(centerX + 60, rowY + 4, 115, 20).build();
                 claimBtn.active = ready;
                 this.addRenderableWidget(claimBtn);
             }
-
             addPaginationButtons(centerX, maxPage);
         } else if (currentTab == 2) {
             Transformation[] forms = Transformation.values();
@@ -118,14 +121,29 @@ public class StatusMenuScreen extends Screen {
                 boolean activeForm = stats.getTransformation() == f;
                 String label = activeForm ? "§aAtiva" : (unlocked ? "§eTransformar" : "§cBloqueada");
 
-                Button formBtn = Button.builder(Component.literal(label), b -> {
-                    ModMessages.sendToServer(new TransformC2SPacket(fOrd));
-                }).bounds(centerX + 75, rowY, 98, 20).build();
+                Button formBtn = Button.builder(Component.literal(label), b ->
+                        ModMessages.sendToServer(new TransformC2SPacket(fOrd)))
+                        .bounds(centerX + 75, rowY, 98, 20).build();
                 formBtn.active = unlocked && !activeForm;
                 this.addRenderableWidget(formBtn);
             }
-
             addPaginationButtons(centerX, maxPage);
+        } else if (currentTab == 3) {
+            this.addRenderableWidget(Button.builder(Component.literal("Trocar Cabelo"), b ->
+                    ModMessages.sendToServer(new SelectAppearanceC2SPacket(0)))
+                    .bounds(centerX + 40, startY + 20, 130, 20).build());
+
+            this.addRenderableWidget(Button.builder(Component.literal("Trocar Cor Cabelo"), b ->
+                    ModMessages.sendToServer(new SelectAppearanceC2SPacket(1)))
+                    .bounds(centerX + 40, startY + 48, 130, 20).build());
+
+            this.addRenderableWidget(Button.builder(Component.literal("Trocar Roupa"), b ->
+                    ModMessages.sendToServer(new SelectAppearanceC2SPacket(2)))
+                    .bounds(centerX + 40, startY + 76, 130, 20).build());
+
+            this.addRenderableWidget(Button.builder(Component.literal("Trocar Cor Roupa"), b ->
+                    ModMessages.sendToServer(new SelectAppearanceC2SPacket(3)))
+                    .bounds(centerX + 40, startY + 104, 130, 20).build());
         }
     }
 
@@ -156,12 +174,13 @@ public class StatusMenuScreen extends Screen {
         if (currentTab == 0) {
             guiGraphics.drawString(this.font, "Escolha sua Raça:", centerX - 170, startY + 4, 0xFFFF55);
             guiGraphics.drawString(this.font, "Atributos (TP: " + stats.getTp() + ")", centerX - 10, startY + 4, 0x55FFFF);
-
             guiGraphics.drawString(this.font, "Força (STR): " + stats.getStrength() + " (" + stats.getUpgradeCost(stats.getStrength()) + " TP)", centerX - 10, startY + 24, 0xFFFFFF);
             guiGraphics.drawString(this.font, "Agilidade (DEX): " + stats.getDexterity() + " (" + stats.getUpgradeCost(stats.getDexterity()) + " TP)", centerX - 10, startY + 48, 0xFFFFFF);
             guiGraphics.drawString(this.font, "Vida (CON): " + stats.getConstitution() + " (" + stats.getUpgradeCost(stats.getConstitution()) + " TP)", centerX - 10, startY + 72, 0xFFFFFF);
             guiGraphics.drawString(this.font, "Poder Ki (SPI): " + stats.getSpirit() + " (" + stats.getUpgradeCost(stats.getSpirit()) + " TP)", centerX - 10, startY + 96, 0xFFFFFF);
             guiGraphics.drawString(this.font, "Mente (MND): " + stats.getMind() + " (" + stats.getUpgradeCost(stats.getMind()) + " TP)", centerX - 10, startY + 120, 0xFFFFFF);
+            String flightTxt = stats.isFlightUnlocked() ? "§aVoo [F]: Desbloqueado!" : "§cVoo [F]: Requer PL Base " + PlayerStats.FLIGHT_REQUIRED_PL;
+            guiGraphics.drawString(this.font, flightTxt, centerX - 10, startY + 144, 0xFFFFFF);
         } else if (currentTab == 1) {
             Quest[] quests = Quest.values();
             int perPage = 4;
@@ -191,6 +210,13 @@ public class StatusMenuScreen extends Screen {
                 guiGraphics.drawString(this.font, f.getDisplayName() + " (x" + f.getMultiplier() + ")", centerX - 170, rowY + 1, 0xFF000000 | f.getAuraColor());
                 guiGraphics.drawString(this.font, f.getRequirementText(), centerX - 170, rowY + 12, unlocked ? 0x88FF88 : 0xFF8888);
             }
+        } else if (currentTab == 3) {
+            guiGraphics.drawString(this.font, "Personalização (" + stats.getRace().getDisplayName() + "):", centerX - 170, startY + 4, 0xFFFF55);
+            guiGraphics.drawString(this.font, "Cabelo: " + stats.getHairStyle().getDisplayName(), centerX - 170, startY + 26, 0xFFFFFF);
+            guiGraphics.drawString(this.font, "Cor do Cabelo: " + stats.getHairColor().getDisplayName(), centerX - 170, startY + 54, 0xFF000000 | stats.getHairColor().getRgb());
+            guiGraphics.drawString(this.font, "Roupa: " + stats.getOutfitStyle().getDisplayName(), centerX - 170, startY + 82, 0xFFFFFF);
+            guiGraphics.drawString(this.font, "Cor da Roupa: " + stats.getOutfitColor().getDisplayName(), centerX - 170, startY + 110, 0xFF000000 | stats.getOutfitColor().getRgb());
+            guiGraphics.drawString(this.font, "§7* Ao transformar, o cabelo 3D muda para a cor da forma!", centerX - 170, startY + 140, 0xAAAAAA);
         }
 
         String footer = "Raça: " + stats.getRace().getDisplayName() + " | PL Base: " + stats.getBasePowerLevel() + " | PL Total: " + stats.getPowerLevel() + " | TP: " + stats.getTp();

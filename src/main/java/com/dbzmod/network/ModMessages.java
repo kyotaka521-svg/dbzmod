@@ -68,6 +68,18 @@ public class ModMessages {
                 .encoder(ClaimQuestC2SPacket::toBytes)
                 .consumerMainThread(ClaimQuestC2SPacket::handle)
                 .add();
+
+        net.messageBuilder(SelectAppearanceC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(SelectAppearanceC2SPacket::new)
+                .encoder(SelectAppearanceC2SPacket::toBytes)
+                .consumerMainThread(SelectAppearanceC2SPacket::handle)
+                .add();
+
+        net.messageBuilder(ToggleFlightC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(ToggleFlightC2SPacket::new)
+                .encoder(ToggleFlightC2SPacket::toBytes)
+                .consumerMainThread(ToggleFlightC2SPacket::handle)
+                .add();
     }
 
     public static <MSG> void sendToServer(MSG message) {

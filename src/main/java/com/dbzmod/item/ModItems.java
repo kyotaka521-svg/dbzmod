@@ -37,12 +37,25 @@ public class ModItems {
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Mestre Kame", false));
     public static final RegistryObject<Item> PICCOLO_SPAWN_EGG = ITEMS.register("piccolo_spawn_egg",
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Piccolo", false));
+    public static final RegistryObject<Item> WHIS_SPAWN_EGG = ITEMS.register("whis_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Whis", false));
+    public static final RegistryObject<Item> GOHAN_SPAWN_EGG = ITEMS.register("gohan_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Gohan", false));
+    public static final RegistryObject<Item> TRUNKS_SPAWN_EGG = ITEMS.register("trunks_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Trunks", false));
+
     public static final RegistryObject<Item> VEGETA_SPAWN_EGG = ITEMS.register("vegeta_spawn_egg",
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Vegeta", true));
     public static final RegistryObject<Item> FRIEZA_SPAWN_EGG = ITEMS.register("frieza_spawn_egg",
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Freeza", true));
+    public static final RegistryObject<Item> CELL_SPAWN_EGG = ITEMS.register("cell_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Cell", true));
+    public static final RegistryObject<Item> MAJIN_BUU_SPAWN_EGG = ITEMS.register("majin_buu_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Majin Boo", true));
     public static final RegistryObject<Item> BROLY_SPAWN_EGG = ITEMS.register("broly_spawn_egg",
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Broly", true));
+    public static final RegistryObject<Item> GOKU_BLACK_SPAWN_EGG = ITEMS.register("goku_black_spawn_egg",
+            () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Goku Black", true));
     public static final RegistryObject<Item> BEERUS_SPAWN_EGG = ITEMS.register("beerus_spawn_egg",
             () -> new DBZNpcSpawnEggItem(new Item.Properties(), "Bills", true));
 

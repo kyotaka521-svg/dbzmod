@@ -25,4 +25,7 @@ public class KeyBindings {
 
     public static final KeyMapping CYCLE_POWER_KEY = new KeyMapping(
             "key.dbzmod.cycle_power", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, KEY_CATEGORY_DBZ);
+
+    public static final KeyMapping FLY_KEY = new KeyMapping(
+            "key.dbzmod.fly", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, KEY_CATEGORY_DBZ);
 }

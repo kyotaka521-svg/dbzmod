@@ -89,6 +89,17 @@ public class ModEvents {
                 changed = true;
             }
 
+            if (stats.isFlying() && sp.getAbilities().flying && !sp.isCreative() && !sp.isSpectator()) {
+                stats.setCurrentKi(stats.getCurrentKi() - 0.15f);
+                if (stats.getCurrentKi() <= 0.0f) {
+                    stats.setFlying(false);
+                    sp.getAbilities().mayfly = false;
+                    sp.getAbilities().flying = false;
+                    sp.onUpdateAbilities();
+                    changed = true;
+                }
+            }
+
             if (stats.isChargingKi() && sp.tickCount % 2 == 0) {
                 float gain = 8.0f + (stats.getSpirit() * 1.1f);
                 stats.setCurrentKi(stats.getCurrentKi() + gain);

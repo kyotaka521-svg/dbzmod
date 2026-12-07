@@ -29,9 +29,15 @@ public class ModCreativeTabs {
                         output.accept(ModItems.GOKU_SPAWN_EGG.get());
                         output.accept(ModItems.ROSHI_SPAWN_EGG.get());
                         output.accept(ModItems.PICCOLO_SPAWN_EGG.get());
+                        output.accept(ModItems.WHIS_SPAWN_EGG.get());
+                        output.accept(ModItems.GOHAN_SPAWN_EGG.get());
+                        output.accept(ModItems.TRUNKS_SPAWN_EGG.get());
                         output.accept(ModItems.VEGETA_SPAWN_EGG.get());
                         output.accept(ModItems.FRIEZA_SPAWN_EGG.get());
+                        output.accept(ModItems.CELL_SPAWN_EGG.get());
+                        output.accept(ModItems.MAJIN_BUU_SPAWN_EGG.get());
                         output.accept(ModItems.BROLY_SPAWN_EGG.get());
+                        output.accept(ModItems.GOKU_BLACK_SPAWN_EGG.get());
                         output.accept(ModItems.BEERUS_SPAWN_EGG.get());
                     })
                     .build());
