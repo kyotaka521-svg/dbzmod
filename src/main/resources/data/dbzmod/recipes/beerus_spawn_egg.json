@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "PNP",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:ender_eye"
+    },
+    "N": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "item": "dbzmod:beerus_spawn_egg"
+  }
+}

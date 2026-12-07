@@ -62,6 +62,12 @@ public class ModMessages {
                 .encoder(CastAbilityC2SPacket::toBytes)
                 .consumerMainThread(CastAbilityC2SPacket::handle)
                 .add();
+
+        net.messageBuilder(ClaimQuestC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(ClaimQuestC2SPacket::new)
+                .encoder(ClaimQuestC2SPacket::toBytes)
+                .consumerMainThread(ClaimQuestC2SPacket::handle)
+                .add();
     }
 
     public static <MSG> void sendToServer(MSG message) {

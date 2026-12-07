@@ -64,6 +64,18 @@ public class ModEvents {
     }
 
     @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            String path = event.getTo().location().getPath();
+            sp.getCapability(PlayerStatsProvider.PLAYER_STATS).ifPresent(stats -> {
+                if ("namek".equals(path)) stats.addQuestProgress("namek_journey", 1);
+                if ("time_chamber".equals(path)) stats.addQuestProgress("time_chamber", 1);
+                ModMessages.sendToPlayer(new SyncStatsS2CPacket(stats), sp);
+            });
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.player instanceof ServerPlayer sp)) return;
@@ -77,27 +89,30 @@ public class ModEvents {
                 changed = true;
             }
 
-            // Dreno de Ki da transformação (somente quando não está carregando)
-            if (form != Transformation.BASE && !stats.isChargingKi()) {
+            if (stats.isChargingKi() && sp.tickCount % 2 == 0) {
+                float gain = 8.0f + (stats.getSpirit() * 1.1f);
+                stats.setCurrentKi(stats.getCurrentKi() + gain);
+            } else if (form != Transformation.BASE && !stats.isChargingKi()) {
                 stats.setCurrentKi(stats.getCurrentKi() - form.getKiDrainPerTick());
                 if (stats.getCurrentKi() <= 0.0f) {
                     stats.setTransformation(Transformation.BASE);
                     form = Transformation.BASE;
                     changed = true;
                 }
-            } else if (form == Transformation.BASE && !stats.isChargingKi() && sp.tickCount % 5 == 0) {
-                stats.setCurrentKi(stats.getCurrentKi() + 1.5f);
+            } else if (form == Transformation.BASE && !stats.isChargingKi() && sp.tickCount % 10 == 0) {
+                stats.setCurrentKi(stats.getCurrentKi() + 2.5f);
             }
 
-            // Atualiza atributos reais do jogador conforme força e transformação
-            if (sp.tickCount % 10 == 0 || changed) {
+            if (sp.tickCount % 15 == 0 || changed) {
                 applyStatModifiers(sp, stats);
+                if (sp.getHealth() > sp.getMaxHealth()) {
+                    sp.setHealth(sp.getMaxHealth());
+                }
                 ModMessages.sendToPlayer(new SyncStatsS2CPacket(stats), sp);
             }
 
-            // Partículas no servidor (visível em 3ª pessoa e para todos)
             if (sp.level() instanceof ServerLevel sl && (stats.isChargingKi() || form != Transformation.BASE)) {
-                if (sp.tickCount % 2 == 0) {
+                if (sp.tickCount % 5 == 0) {
                     int c = form.getAuraColor();
                     float r = ((c >> 16) & 0xFF) / 255.0f;
                     float g = ((c >> 8) & 0xFF) / 255.0f;
@@ -143,6 +158,16 @@ public class ModEvents {
             sp.getCapability(PlayerStatsProvider.PLAYER_STATS).ifPresent(stats -> {
                 int gain = event.getEntity() instanceof DBZNpcEntity ? 35 : 5;
                 stats.addTp(gain);
+                stats.addQuestProgress("first_training", 1);
+
+                if (event.getEntity() instanceof DBZNpcEntity npc) {
+                    String type = npc.getNpcType();
+                    if ("Vegeta".equalsIgnoreCase(type)) stats.addQuestProgress("saiyan_arrival", 1);
+                    else if ("Freeza".equalsIgnoreCase(type)) stats.addQuestProgress("emperor_frieza", 1);
+                    else if ("Broly".equalsIgnoreCase(type)) stats.addQuestProgress("legendary_broly", 1);
+                    else if ("Bills".equalsIgnoreCase(type)) stats.addQuestProgress("god_of_destruction", 1);
+                }
+
                 ModMessages.sendToPlayer(new SyncStatsS2CPacket(stats), sp);
             });
         }

@@ -63,9 +63,13 @@ public class ClientEvents {
 
             boolean isCharging = KeyBindings.CHARGE_KI_KEY.isDown();
             if (isCharging) {
-                ModMessages.sendToServer(new ChargeKiC2SPacket(true));
-                spawnChargingAnimationParticles(mc.player);
-                if (mc.player.tickCount % 8 == 0) {
+                if (!wasCharging || mc.player.tickCount % 5 == 0) {
+                    ModMessages.sendToServer(new ChargeKiC2SPacket(true));
+                }
+                if (mc.player.tickCount % 2 == 0) {
+                    spawnChargingAnimationParticles(mc.player);
+                }
+                if (mc.player.tickCount % 10 == 0) {
                     mc.player.playSound(SoundEvents.BEACON_AMBIENT, 0.35f, 1.5f);
                 }
                 wasCharging = true;
@@ -81,22 +85,20 @@ public class ClientEvents {
             float r = ((c >> 16) & 0xFF) / 255.0f;
             float g = ((c >> 8) & 0xFF) / 255.0f;
             float b = (c & 0xFF) / 255.0f;
-            DustParticleOptions dust = new DustParticleOptions(new Vector3f(r, g, b), 1.8f);
+            DustParticleOptions dust = new DustParticleOptions(new Vector3f(r, g, b), 1.6f);
 
-            // Anel de choque no chão expandindo ao redor do jogador
             double angle = (player.tickCount * 0.7) % (Math.PI * 2);
-            for (int i = 0; i < 6; i++) {
-                double a = angle + (i * Math.PI / 3.0);
-                double radius = 0.7 + (player.tickCount % 10) * 0.12;
+            for (int i = 0; i < 4; i++) {
+                double a = angle + (i * Math.PI / 2.0);
+                double radius = 0.7 + (player.tickCount % 10) * 0.14;
                 double px = player.getX() + Math.cos(a) * radius;
                 double pz = player.getZ() + Math.sin(a) * radius;
-                player.level().addParticle(dust, px, player.getY() + 0.15, pz, 0, 0.18, 0);
+                player.level().addParticle(dust, px, player.getY() + 0.15, pz, 0, 0.22, 0);
                 player.level().addParticle(ParticleTypes.CLOUD, px, player.getY() + 0.05, pz, Math.cos(a) * 0.08, 0.02, Math.sin(a) * 0.08);
             }
-            // Coluna subindo ao redor do corpo
-            for (int i = 0; i < 4; i++) {
-                double ox = (player.getRandom().nextDouble() - 0.5) * 1.1;
-                double oz = (player.getRandom().nextDouble() - 0.5) * 1.1;
+            for (int i = 0; i < 2; i++) {
+                double ox = (player.getRandom().nextDouble() - 0.5) * 1.0;
+                double oz = (player.getRandom().nextDouble() - 0.5) * 1.0;
                 player.level().addParticle(dust, player.getX() + ox, player.getY() + player.getRandom().nextDouble() * 1.8, player.getZ() + oz, 0, 0.25, 0);
             }
         }
@@ -105,7 +107,7 @@ public class ClientEvents {
         public static void onFovUpdate(ComputeFovModifierEvent event) {
             PlayerStats stats = ClientStatsData.getStats();
             if (stats.getTransformAnimTicks() > 0) {
-                event.setNewFovModifier(event.getNewFovModifier() * 1.15f);
+                event.setNewFovModifier(event.getNewFovModifier() * 1.16f);
             } else if (stats.isChargingKi()) {
                 event.setNewFovModifier(event.getNewFovModifier() * 0.94f);
             }
@@ -134,45 +136,88 @@ public class ClientEvents {
             int b = col & 0xFF;
 
             float time = player.tickCount + event.getPartialTick();
-            float scale = charging ? 1.15f : 0.85f;
-            if (animTicks > 0) scale += (animTicks / 45.0f) * 0.9f;
+            float scale = charging ? 1.2f : 0.9f;
+            if (animTicks > 0) scale += (animTicks / 50.0f) * 1.0f;
 
             poseStack.pushPose();
             Matrix4f mat = poseStack.last().pose();
 
-            // Chamas de Aura 3D ao redor do personagem
             int blades = form.hasSpikyAura() || charging ? 8 : 6;
             for (int i = 0; i < blades; i++) {
-                double a1 = (i * Math.PI * 2 / blades) + time * 0.12;
-                double a2 = a1 + 0.45;
+                double a1 = (i * Math.PI * 2 / blades) + time * 0.14;
+                double a2 = a1 + 0.42;
                 float rad = 0.65f * scale;
-                float topH = (2.1f + 0.35f * (float) Math.sin(time * 0.4 + i)) * (charging ? 1.25f : 1.0f);
+                float topH = (2.15f + 0.4f * (float) Math.sin(time * 0.45 + i)) * (charging ? 1.3f : 1.0f);
 
                 float x1 = (float) Math.cos(a1) * rad;
                 float z1 = (float) Math.sin(a1) * rad;
                 float x2 = (float) Math.cos(a2) * rad;
                 float z2 = (float) Math.sin(a2) * rad;
-                float tx = (float) Math.cos((a1 + a2) * 0.5) * (rad * 0.35f);
-                float tz = (float) Math.sin((a1 + a2) * 0.5) * (rad * 0.35f);
+                float tx = (float) Math.cos((a1 + a2) * 0.5) * (rad * 0.3f);
+                float tz = (float) Math.sin((a1 + a2) * 0.5) * (rad * 0.3f);
 
-                int alpha = charging ? 140 : 95;
+                int alpha = charging ? 145 : 95;
                 vc.vertex(mat, x1, 0.05f, z1).color(r, g, b, alpha).endVertex();
                 vc.vertex(mat, x2, 0.05f, z2).color(r, g, b, alpha).endVertex();
-                vc.vertex(mat, tx, topH, tz).color(255, 255, 255, 30).endVertex();
-                vc.vertex(mat, tx, topH, tz).color(255, 255, 255, 30).endVertex();
+                vc.vertex(mat, tx, topH, tz).color(255, 255, 255, 35).endVertex();
+                vc.vertex(mat, tx, topH, tz).color(255, 255, 255, 35).endVertex();
             }
 
-            // Brilho de cabelo / coroa de energia quando transformado
+            if (charging || animTicks > 0) {
+                int ringSegs = 12;
+                float ringRad = animTicks > 0 ? 0.8f + (50 - animTicks) * 0.06f : 0.75f + (time % 12) * 0.08f;
+                for (int i = 0; i < ringSegs; i++) {
+                    double a1 = i * Math.PI * 2 / ringSegs;
+                    double a2 = (i + 1) * Math.PI * 2 / ringSegs;
+                    float x1 = (float) Math.cos(a1) * ringRad;
+                    float z1 = (float) Math.sin(a1) * ringRad;
+                    float x2 = (float) Math.cos(a2) * ringRad;
+                    float z2 = (float) Math.sin(a2) * ringRad;
+                    vc.vertex(mat, x1, 0.08f, z1).color(r, g, b, 180).endVertex();
+                    vc.vertex(mat, x2, 0.08f, z2).color(r, g, b, 180).endVertex();
+                    vc.vertex(mat, x2 * 0.85f, 0.32f, z2 * 0.85f).color(255, 255, 255, 90).endVertex();
+                    vc.vertex(mat, x1 * 0.85f, 0.32f, z1 * 0.85f).color(255, 255, 255, 90).endVertex();
+                }
+            }
+
+            if (form != Transformation.BASE) {
+                for (int i = 0; i < 3; i++) {
+                    double orbAngle = time * 0.16 + i * (Math.PI * 2 / 3.0);
+                    float ox = (float) Math.cos(orbAngle) * 0.85f;
+                    float oz = (float) Math.sin(orbAngle) * 0.85f;
+                    float oy = 1.05f + 0.3f * (float) Math.sin(time * 0.2 + i);
+                    float s = 0.09f;
+                    vc.vertex(mat, ox - s, oy - s, oz).color(r, g, b, 230).endVertex();
+                    vc.vertex(mat, ox + s, oy - s, oz).color(r, g, b, 230).endVertex();
+                    vc.vertex(mat, ox + s, oy + s, oz).color(255, 255, 255, 230).endVertex();
+                    vc.vertex(mat, ox - s, oy + s, oz).color(255, 255, 255, 230).endVertex();
+                }
+            }
+
+            if (form.hasLightning()) {
+                for (int i = 0; i < 4; i++) {
+                    double la = (i * Math.PI / 2.0) + Math.floor(time * 0.5) * 1.1;
+                    float lx = (float) Math.cos(la) * 0.65f;
+                    float lz = (float) Math.sin(la) * 0.65f;
+                    float mx = (float) Math.cos(la + 0.4) * 0.85f;
+                    float mz = (float) Math.sin(la + 0.4) * 0.85f;
+                    vc.vertex(mat, lx, 0.2f, lz).color(180, 230, 255, 220).endVertex();
+                    vc.vertex(mat, lx + 0.05f, 0.2f, lz + 0.05f).color(180, 230, 255, 220).endVertex();
+                    vc.vertex(mat, mx + 0.05f, 1.1f, mz + 0.05f).color(255, 255, 255, 240).endVertex();
+                    vc.vertex(mat, mx, 1.1f, mz).color(255, 255, 255, 240).endVertex();
+                }
+            }
+
             if (form != Transformation.BASE) {
                 float headY = 1.92f;
                 for (int i = 0; i < 6; i++) {
                     double a = (i * Math.PI * 2 / 6) - time * 0.08;
                     float sx = (float) Math.cos(a) * 0.25f;
                     float sz = (float) Math.sin(a) * 0.25f;
-                    vc.vertex(mat, sx, headY, sz).color(r, g, b, 170).endVertex();
-                    vc.vertex(mat, -sx * 0.3f, headY, -sz * 0.3f).color(r, g, b, 170).endVertex();
-                    vc.vertex(mat, sx * 1.6f, headY + 0.42f, sz * 1.6f).color(255, 255, 255, 110).endVertex();
-                    vc.vertex(mat, sx * 1.6f, headY + 0.42f, sz * 1.6f).color(255, 255, 255, 110).endVertex();
+                    vc.vertex(mat, sx, headY, sz).color(r, g, b, 175).endVertex();
+                    vc.vertex(mat, -sx * 0.3f, headY, -sz * 0.3f).color(r, g, b, 175).endVertex();
+                    vc.vertex(mat, sx * 1.6f, headY + 0.45f, sz * 1.6f).color(255, 255, 255, 115).endVertex();
+                    vc.vertex(mat, sx * 1.6f, headY + 0.45f, sz * 1.6f).color(255, 255, 255, 115).endVertex();
                 }
             }
 

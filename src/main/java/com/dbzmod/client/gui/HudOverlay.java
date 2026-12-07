@@ -3,13 +3,17 @@ package com.dbzmod.client.gui;
 import com.dbzmod.capability.PlayerStats;
 import com.dbzmod.capability.Transformation;
 import com.dbzmod.client.ClientStatsData;
+import com.dbzmod.client.FpsOptimizer;
 import com.dbzmod.entity.DBZNpcEntity;
 import com.dbzmod.item.ModItems;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -24,8 +28,18 @@ import java.util.List;
 public class HudOverlay {
     private static final int MAP_RADIUS = 22;
     private static final int GRID_SIZE = MAP_RADIUS * 2 + 1; // 45
-    private static final int[][] mapCache = new int[GRID_SIZE][GRID_SIZE];
+    private static DynamicTexture minimapTexture = null;
+    private static ResourceLocation minimapLocation = null;
     private static int lastUpdateTick = -100;
+    private static int lastMapX = Integer.MIN_VALUE;
+    private static int lastMapZ = Integer.MIN_VALUE;
+
+    private static void ensureTexture() {
+        if (minimapTexture == null) {
+            minimapTexture = new DynamicTexture(GRID_SIZE, GRID_SIZE, true);
+            minimapLocation = Minecraft.getInstance().getTextureManager().register("dbz_minimap", minimapTexture);
+        }
+    }
 
     public static final IGuiOverlay HUD_OVERLAY = (gui, guiGraphics, partialTick, screenWidth, screenHeight) -> {
         Minecraft mc = Minecraft.getInstance();
@@ -35,7 +49,7 @@ public class HudOverlay {
         PlayerStats stats = ClientStatsData.getStats();
         Transformation form = stats.getTransformation();
 
-        // 1. Efeito visual na tela (1ª pessoa e 3ª pessoa) ao carregar Ki ou transformar
+        // 1. Efeito visual na tela (1ª e 3ª pessoa) ao carregar Ki ou transformar
         if (stats.isChargingKi() || stats.getTransformAnimTicks() > 0) {
             int color = form.getAuraColor();
             float pulse = (float) (0.5 + 0.5 * Math.sin((player.tickCount + partialTick) * 0.45));
@@ -67,13 +81,14 @@ public class HudOverlay {
         guiGraphics.drawString(mc.font, "Poder: " + stats.getSelectedPower().getDisplayName() + " [R/X]", x, y + 38, 0x55FFFF);
         guiGraphics.drawString(mc.font, "TP: " + stats.getTp() + " | PL: " + stats.getPowerLevel() + " [V]", x, y + 49, 0xFFD700);
 
-        // 3. Minimapa no canto superior direito
+        // 3. Minimapa ultra-leve no canto superior direito (1 única chamada GPU via DynamicTexture)
         renderMinimap(guiGraphics, mc, player, screenWidth);
     };
 
     private static void renderMinimap(GuiGraphics guiGraphics, Minecraft mc, Player player, int screenWidth) {
         Level level = mc.level;
         if (level == null) return;
+        ensureTexture();
 
         int cellPx = 2;
         int mapSize = GRID_SIZE * cellPx; // 90x90
@@ -81,22 +96,30 @@ public class HudOverlay {
         int mapY = 10;
 
         BlockPos pPos = player.blockPosition();
-        if (Math.abs(player.tickCount - lastUpdateTick) >= 5) {
+        int interval = FpsOptimizer.turboMode ? 20 : 8;
+        boolean moved = Math.abs(pPos.getX() - lastMapX) >= 2 || Math.abs(pPos.getZ() - lastMapZ) >= 2;
+
+        if (Math.abs(player.tickCount - lastUpdateTick) >= interval && (moved || lastMapX == Integer.MIN_VALUE)) {
             lastUpdateTick = player.tickCount;
-            for (int dz = -MAP_RADIUS; dz <= MAP_RADIUS; dz++) {
-                for (int dx = -MAP_RADIUS; dx <= MAP_RADIUS; dx++) {
-                    int wx = pPos.getX() + dx;
-                    int wz = pPos.getZ() + dz;
-                    int topY = level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz) - 1;
-                    BlockPos samplePos = new BlockPos(wx, topY, wz);
-                    BlockState state = level.getBlockState(samplePos);
-                    int col = state.getMapColor(level, samplePos).col;
-                    if (col == 0) col = 0x1E2630;
-                    // Sombreamento leve por altura
-                    int dy = topY - pPos.getY();
-                    col = shadeColor(col, dy);
-                    mapCache[dz + MAP_RADIUS][dx + MAP_RADIUS] = 0xFF000000 | col;
+            lastMapX = pPos.getX();
+            lastMapZ = pPos.getZ();
+
+            NativeImage img = minimapTexture.getPixels();
+            if (img != null) {
+                for (int dz = -MAP_RADIUS; dz <= MAP_RADIUS; dz++) {
+                    for (int dx = -MAP_RADIUS; dx <= MAP_RADIUS; dx++) {
+                        int wx = pPos.getX() + dx;
+                        int wz = pPos.getZ() + dz;
+                        int topY = level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz) - 1;
+                        BlockPos samplePos = new BlockPos(wx, topY, wz);
+                        BlockState state = level.getBlockState(samplePos);
+                        int col = state.getMapColor(level, samplePos).col;
+                        if (col == 0) col = 0x1E2630;
+                        int abgr = shadeColorToABGR(col, topY - pPos.getY());
+                        img.setPixelRGBA(dx + MAP_RADIUS, dz + MAP_RADIUS, abgr);
+                    }
                 }
+                minimapTexture.upload();
             }
         }
 
@@ -105,13 +128,8 @@ public class HudOverlay {
         guiGraphics.fill(mapX - 2, mapY - 2, mapX + mapSize + 2, mapY + mapSize + 2, 0xCCFFAA00);
         guiGraphics.fill(mapX - 1, mapY - 1, mapX + mapSize + 1, mapY + mapSize + 1, 0xFF101018);
 
-        for (int gz = 0; gz < GRID_SIZE; gz++) {
-            for (int gx = 0; gx < GRID_SIZE; gx++) {
-                int px = mapX + gx * cellPx;
-                int py = mapY + gz * cellPx;
-                guiGraphics.fill(px, py, px + cellPx, py + cellPx, mapCache[gz][gx]);
-            }
-        }
+        // Desenha todo o mapa em 1 única chamada de GPU!
+        guiGraphics.blit(minimapLocation, mapX, mapY, mapSize, mapSize, 0, 0, GRID_SIZE, GRID_SIZE, GRID_SIZE, GRID_SIZE);
 
         // Marcadores de NPCs e Esferas do Dragão no radar
         AABB box = player.getBoundingBox().inflate(MAP_RADIUS);
@@ -146,7 +164,6 @@ public class HudOverlay {
         guiGraphics.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFFFFFFFF);
         guiGraphics.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFFF2222);
 
-        // Coordenadas e Bioma abaixo do minimapa
         String coords = pPos.getX() + ", " + pPos.getY() + ", " + pPos.getZ();
         int coordW = mc.font.width(coords);
         guiGraphics.drawString(mc.font, coords, mapX + (mapSize - coordW) / 2, mapY + mapSize + 6, 0xFFFFFF);
@@ -157,7 +174,7 @@ public class HudOverlay {
         guiGraphics.drawString(mc.font, biomeName, mapX + (mapSize - bW) / 2, mapY + mapSize + 16, 0xFFDD55);
     }
 
-    private static int shadeColor(int rgb, int dy) {
+    private static int shadeColorToABGR(int rgb, int dy) {
         int r = (rgb >> 16) & 0xFF;
         int g = (rgb >> 8) & 0xFF;
         int b = rgb & 0xFF;
@@ -165,6 +182,6 @@ public class HudOverlay {
         r = Math.max(0, Math.min(255, (int) (r * factor)));
         g = Math.max(0, Math.min(255, (int) (g * factor)));
         b = Math.max(0, Math.min(255, (int) (b * factor)));
-        return (r << 16) | (g << 8) | b;
+        return (0xFF << 24) | (b << 16) | (g << 8) | r;
     }
 }

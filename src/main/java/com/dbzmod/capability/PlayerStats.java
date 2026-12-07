@@ -2,6 +2,11 @@ package com.dbzmod.capability;
 
 import net.minecraft.nbt.CompoundTag;
 
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
 public class PlayerStats {
     private Race race = Race.SAIYAN;
     private Transformation transformation = Transformation.BASE;
@@ -14,10 +19,13 @@ public class PlayerStats {
     private int mind = 5;
 
     private float currentKi = 350.0f;
-    private int tp = 50; // Começa com 50 TP para testar habilidades e formas logo no início
+    private int tp = 30;
 
     private boolean chargingKi = false;
     private int transformAnimTicks = 0;
+
+    private final Map<String, Integer> questProgress = new HashMap<>();
+    private final Set<String> claimedQuests = new HashSet<>();
 
     public Race getRace() { return race; }
     public void setRace(Race race) {
@@ -37,19 +45,10 @@ public class PlayerStats {
     public void setSelectedPower(KiPower selectedPower) { this.selectedPower = selectedPower; }
 
     public int getStrength() { return strength; }
-    public void setStrength(int strength) { this.strength = strength; }
-
     public int getDexterity() { return dexterity; }
-    public void setDexterity(int dexterity) { this.dexterity = dexterity; }
-
     public int getConstitution() { return constitution; }
-    public void setConstitution(int constitution) { this.constitution = constitution; }
-
     public int getSpirit() { return spirit; }
-    public void setSpirit(int spirit) { this.spirit = spirit; }
-
     public int getMind() { return mind; }
-    public void setMind(int mind) { this.mind = mind; }
 
     public float getCurrentKi() { return currentKi; }
     public void setCurrentKi(float currentKi) { this.currentKi = Math.max(0, Math.min(currentKi, getMaxKi())); }
@@ -68,9 +67,12 @@ public class PlayerStats {
     public int getTransformAnimTicks() { return transformAnimTicks; }
     public void setTransformAnimTicks(int transformAnimTicks) { this.transformAnimTicks = Math.max(0, transformAnimTicks); }
 
+    public int getBasePowerLevel() {
+        return (strength + dexterity + constitution + spirit + mind) * 2;
+    }
+
     public int getPowerLevel() {
-        int base = (strength + dexterity + constitution + spirit + mind) * 2;
-        return Math.round(base * transformation.getMultiplier());
+        return Math.round(getBasePowerLevel() * transformation.getMultiplier());
     }
 
     public int getUpgradeCost(int currentVal) {
@@ -100,6 +102,35 @@ public class PlayerStats {
         return true;
     }
 
+    public int getQuestProgress(Quest q) {
+        if (q == Quest.KI_MASTERY) {
+            return Math.min(q.getTargetCount(), getBasePowerLevel());
+        }
+        return questProgress.getOrDefault(q.getId(), 0);
+    }
+
+    public void addQuestProgress(String questId, int amount) {
+        Quest q = Quest.byId(questId);
+        if (q == null) return;
+        int cur = questProgress.getOrDefault(questId, 0);
+        questProgress.put(questId, Math.min(q.getTargetCount(), cur + amount));
+    }
+
+    public boolean isQuestClaimed(String questId) {
+        return claimedQuests.contains(questId);
+    }
+
+    public boolean isQuestReady(Quest q) {
+        return !isQuestClaimed(q.getId()) && getQuestProgress(q) >= q.getTargetCount();
+    }
+
+    public boolean claimQuest(Quest q) {
+        if (!isQuestReady(q)) return false;
+        claimedQuests.add(q.getId());
+        addTp(q.getRewardTp());
+        return true;
+    }
+
     public void copyFrom(PlayerStats source) {
         this.race = source.race;
         this.transformation = source.transformation;
@@ -113,6 +144,10 @@ public class PlayerStats {
         this.tp = source.tp;
         this.chargingKi = source.chargingKi;
         this.transformAnimTicks = source.transformAnimTicks;
+        this.questProgress.clear();
+        this.questProgress.putAll(source.questProgress);
+        this.claimedQuests.clear();
+        this.claimedQuests.addAll(source.claimedQuests);
     }
 
     public void saveNBTData(CompoundTag nbt) {
@@ -128,6 +163,18 @@ public class PlayerStats {
         nbt.putInt("tp", tp);
         nbt.putBoolean("chargingKi", chargingKi);
         nbt.putInt("transformAnimTicks", transformAnimTicks);
+
+        CompoundTag qp = new CompoundTag();
+        for (Map.Entry<String, Integer> e : questProgress.entrySet()) {
+            qp.putInt(e.getKey(), e.getValue());
+        }
+        nbt.put("questProgress", qp);
+
+        CompoundTag cq = new CompoundTag();
+        for (String id : claimedQuests) {
+            cq.putBoolean(id, true);
+        }
+        nbt.put("claimedQuests", cq);
     }
 
     public void loadNBTData(CompoundTag nbt) {
@@ -149,8 +196,23 @@ public class PlayerStats {
         spirit = nbt.contains("spirit") ? nbt.getInt("spirit") : race.getBaseSpi();
         mind = nbt.contains("mind") ? nbt.getInt("mind") : race.getBaseMnd();
         currentKi = nbt.contains("currentKi") ? nbt.getFloat("currentKi") : getMaxKi();
-        tp = nbt.contains("tp") ? nbt.getInt("tp") : 50;
+        tp = nbt.contains("tp") ? nbt.getInt("tp") : 30;
         chargingKi = nbt.getBoolean("chargingKi");
         transformAnimTicks = nbt.getInt("transformAnimTicks");
+
+        questProgress.clear();
+        if (nbt.contains("questProgress")) {
+            CompoundTag qp = nbt.getCompound("questProgress");
+            for (String key : qp.getAllKeys()) {
+                questProgress.put(key, qp.getInt(key));
+            }
+        }
+        claimedQuests.clear();
+        if (nbt.contains("claimedQuests")) {
+            CompoundTag cq = nbt.getCompound("claimedQuests");
+            for (String key : cq.getAllKeys()) {
+                if (cq.getBoolean(key)) claimedQuests.add(key);
+            }
+        }
     }
 }
