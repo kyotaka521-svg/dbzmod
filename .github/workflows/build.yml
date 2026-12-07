@@ -10,7 +10,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
       - name: Build with Gradle
-        run: gradle build
+        run: curl -sL https://services.gradle.org/distributions/gradle-8.8-bin.zip -o g8.zip && unzip -q g8.zip && ./gradle-8.8/bin/gradle build
       - uses: actions/upload-artifact@v4
         with:
           name: dbzmod-jar
