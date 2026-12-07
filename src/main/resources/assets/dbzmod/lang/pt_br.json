@@ -1,0 +1,22 @@
+{
+  "key.categories.dbzmod": "Dragon Ball Z Mod",
+  "key.dbzmod.charge_ki": "Carregar Ki",
+  "key.dbzmod.transform": "Transformar",
+  "key.dbzmod.revert": "Reverter Transformação",
+  "key.dbzmod.open_menu": "Menu de Status & Raça",
+  "key.dbzmod.fire_ki": "Lançar Poder de Ki",
+  "key.dbzmod.cycle_power": "Trocar Poder de Ki",
+  "entity.dbzmod.ki_blast": "Ataque de Ki",
+  "item.dbzmod.senzu_bean": "Semente dos Deuses",
+  "item.dbzmod.dragon_ball": "Esfera do Dragão",
+  "item.dbzmod.scouter": "Scouter (Medidor de Poder)",
+  "item.dbzmod.z_sword": "Espada Z",
+  "item.dbzmod.power_pole": "Bastão Mágico",
+  "item.dbzmod.goku_spawn_egg": "Invocar Mestre Goku",
+  "item.dbzmod.roshi_spawn_egg": "Invocar Mestre Kame",
+  "item.dbzmod.piccolo_spawn_egg": "Invocar Piccolo",
+  "item.dbzmod.vegeta_spawn_egg": "Invocar Vegeta (Chefe)",
+  "item.dbzmod.frieza_spawn_egg": "Invocar Freeza (Chefe)",
+  "item.dbzmod.broly_spawn_egg": "Invocar Broly (Chefe)",
+  "item.dbzmod.beerus_spawn_egg": "Invocar Bills (Chefe)"
+}
